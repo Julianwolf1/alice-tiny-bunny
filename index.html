@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Talk to Alice</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; gap: 12px;
+           background: #0e1420; color: #e8eefc; font-family: sans-serif; }
+    #log { width: min(520px, 90vw); height: 260px; overflow-y: auto;
+           background: #161e2e; border-radius: 8px; padding: 12px; }
+    .you { color: #9db4ff; } .alice { color: #e8eefc; }
+    #row { display: flex; gap: 8px; width: min(520px, 90vw); }
+    #msg { flex: 1; padding: 8px; border-radius: 6px; border: 0; }
+    button { padding: 8px 14px; border: 0; border-radius: 6px;
+             background: #7c3aed; color: white; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Alice</h1>
+  <button id="start">Start talking to Alice</button>
+  <div id="log"></div>
+  <div id="row">
+    <input id="msg" placeholder="Type to Alice..." disabled>
+    <button id="send" disabled>Send</button>
+  </div>
+
+  <script type="module">
+    import { AgentSession } from "https://esm.sh/@fishaudio/agent-client";
+
+    const log = document.getElementById("log");
+    const msg = document.getElementById("msg");
+    const send = document.getElementById("send");
+    let session;
+
+    function add(role, text) {
+      const p = document.createElement("p");
+      p.className = role;
+      p.textContent = (role === "you" ? "You: " : "Alice: ") + text;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    document.getElementById("start").onclick = async () => {
+      session = await AgentSession.start({
+        agentId: "9a6fb72ebbaa4586b7fb128dd584923e",
+      });
+      session.on("message", ({ role, text }) => add(role === "user" ? "you" : "alice", text));
+      session.on("disconnect", () => { msg.disabled = send.disabled = true; });
+      msg.disabled = send.disabled = false;
+    };
+
+    function sendText() {
+      const text = msg.value.trim();
+      if (!text || !session) return;
+      session.sendUserMessage(text, { audio: true });
+      msg.value = "";
+    }
+    send.onclick = sendText;
+    msg.addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
+  </script>
+</body>
+</html>
